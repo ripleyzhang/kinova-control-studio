@@ -225,3 +225,8 @@ button:not(:disabled) { cursor: pointer; }
 .workcell-panel progress { width: 100%; accent-color: var(--accent); }
 
 .physics-mode-switch { grid-column: 1 / -1; }
+
+.experiment-plots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.8rem; }
+.experiment-plot { margin: 0; min-width: 0; }
+.experiment-plot svg { width: 100%; }
+.experiment-plot text { fill: currentColor; font-size: 10px; }

@@ -1,5 +1,6 @@
 """Loopback-only transport for the authoritative M3 simulation."""
 import asyncio
+import platform
 from time import monotonic
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -8,11 +9,13 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
 from .protocol import parse_command
 from .runtime import Physics
+from .portion import PIECES
+from .experiment_spec import DESIGN
 from .spec import CONFIG, DT, SNAPSHOT_PERIOD
 
 app = FastAPI(title="FR5 M3 Simulation")
 app.state.owned = False
-SCENARIOS = [*CONFIG["recipes"], "MSM"]
+SCENARIOS = [*CONFIG["recipes"], "MSM", *PIECES, *DESIGN]
 STEPS_PER_SNAPSHOT = round(SNAPSHOT_PERIOD / DT)
 
 
@@ -56,13 +59,16 @@ async def control(ws: WebSocket):
 
         await publish()
         deadline = monotonic() + SNAPSHOT_PERIOD
+        simulation_wall = 0.0
         while True:
             remaining = max(0.0, deadline - monotonic())
             if remaining == 0 and physics.status == "running":
+                started_step = monotonic()
                 for _ in range(STEPS_PER_SNAPSHOT):
                     if physics.status != "running":
                         break
                     physics.advance()
+                simulation_wall += monotonic() - started_step
                 await publish()
                 deadline = monotonic() + SNAPSHOT_PERIOD
                 continue
@@ -72,16 +78,27 @@ async def control(ws: WebSocket):
             except TimeoutError:
                 continue
             try:
-                seq, action, scenario = parse_command(text, session, incoming_seq, SCENARIOS)
+                seq, action, scenario, controller = parse_command(text, session, incoming_seq, SCENARIOS)
                 incoming_seq = seq
                 if action == "export":
                     if physics.status == "running":
                         raise ValueError("Pause or stop the run before exporting")
-                    await ws.send_json({"type": "export", "sessionId": session, "data": physics.export()})
+                    export = physics.export()
+                    if export["experiment"]:
+                        export["experiment"]["runtime"] = {
+                            "host": platform.platform(), "wallS": simulation_wall,
+                            "realtimeFactor": physics.current["timeS"] / simulation_wall if simulation_wall else None,
+                            "excludes": "network and browser rendering",
+                        }
+                    await ws.send_json({"type": "export", "sessionId": session, "data": export})
                     continue
-                physics.command(action, scenario)
+                started_step = monotonic()
+                physics.command(action, scenario, controller)
+                if action == "step":
+                    simulation_wall += monotonic() - started_step
                 if action == "reset":
                     cursor = 0
+                    simulation_wall = 0.0
                 if action == "play":
                     deadline = monotonic() + SNAPSHOT_PERIOD
                 await publish()

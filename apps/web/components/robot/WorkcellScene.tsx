@@ -46,14 +46,20 @@ export default function WorkcellScene({ cell, plan, physics }: { cell: Cell; pla
   return (
     <>
       <group position={TABLE_ORIGIN}>
-        {geometry.filter(({ id }) => id !== "paper" || !surrogate).map(({ id, center, size }) => (
+        {geometry.filter(({ id }) => id !== "paper" || !surrogate || physics?.state.experiment).map(({ id, center, size }) => (
           <mesh key={id} position={id === "paper" && paperOffset
-            ? [center[0] + paperOffset[0], center[1] + paperOffset[1], center[2]] : center}>
+            ? [center[0] + paperOffset[0], center[1] + paperOffset[1], center[2] + (physics?.state.paperLiftM ?? 0)] : center}>
             <boxGeometry args={size} />
             <meshStandardMaterial color={colors[id]} roughness={0.82} />
           </mesh>
         ))}
         <axesHelper args={[0.13]} />
+        {surface && physics?.state.status === "ready" && (
+          <mesh position={[0, 0, 0.039]} rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[0.044, 0.062]} />
+            <meshBasicMaterial color="#38bdf8" side={DoubleSide} transparent opacity={0.38} depthWrite={false} />
+          </mesh>
+        )}
         {surface && <mesh>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[surface.positions, 3]} />
@@ -77,11 +83,18 @@ export default function WorkcellScene({ cell, plan, physics }: { cell: Cell; pla
         position={new Vector3().setFromMatrixPosition(mount)}
         quaternion={new Quaternion().setFromRotationMatrix(mount)}
       >
-        <mesh position={[0, 0, (tool.length - 0.016) / 2]} rotation={[Math.PI / 2, 0, 0]}>
-          {cell.tool === "knife" ? <boxGeometry args={[0.032, tool.length - 0.016, 0.005]} /> :
-            <cylinderGeometry args={[tool.radius, tool.radius, tool.length - 0.016, 16]} />}
-          <meshStandardMaterial color={tool.color} />
-        </mesh>
+        {cell.tool === "knife" ? (
+          <mesh position={[0, 0, tool.length / 2]}>
+            {/* The cutting plane is local YZ, with tool +Z running to the TCP. */}
+            <boxGeometry args={[0.005, 0.032, tool.length]} />
+            <meshStandardMaterial color={tool.color} />
+          </mesh>
+        ) : (
+          <mesh position={[0, 0, (tool.length - 0.016) / 2]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[tool.radius, tool.radius, tool.length - 0.016, 16]} />
+            <meshStandardMaterial color={tool.color} />
+          </mesh>
+        )}
         <mesh position={[0, 0, tool.length]}>
           <sphereGeometry args={[0.004, 12, 8]} />
           <meshBasicMaterial color="#fb923c" />

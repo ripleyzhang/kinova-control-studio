@@ -1,0 +1,29 @@
+{
+  "repository": "https://github.com/FAIR-INNOVATION/frcobot_ros",
+  "revision": "04b24d4a178a250c5d1411e8124a22d51cec8500",
+  "license": "Apache-2.0",
+  "license_declaration": "frcobot_description/package.xml",
+  "omitted_upstream_references": [
+    "collision/tool_Link.STL",
+    "visual/tool_Link.STL"
+  ],
+  "sha256": {
+    "packages/robot-description/fairino-fr5-v6/upstream/frcobot_description/urdf/fr5v6.urdf": "ede694e5d1b9af41125f91977ade1946b5edb59d6d1ac7800fd5e6f7e7df31ba",
+    "packages/robot-description/fairino-fr5-v6/upstream/frcobot_description/package.xml": "34c3d7043f60f5e51ffdd80757861377ac1f2d6e75bbb2cd4e04691c902c20b6",
+    "packages/robot-description/fairino-fr5-v6/upstream/fr5v6_moveit_config/config/fr5v6.srdf": "4f45a7241e39f2a661d858f454900a06d4ac43f12cba0f2658661e9e92746191",
+    "apps/web/public/robots/fr5-v6/meshes/collision/base_link.STL": "ce96425ae7401b8a7262a1c1fd40c8b02bbf152a975d33debcb3ed4369e3938e",
+    "apps/web/public/robots/fr5-v6/meshes/collision/j1_Link.STL": "c4cc46eea722cab4b57779f0c2cc99091cb0c698a31fc58736c120a0e6dd1324",
+    "apps/web/public/robots/fr5-v6/meshes/collision/j2_Link.STL": "407e0b0f98eb569b9255b6d3258a7c3ba8b0d8b48c8f3c073bd0d9e59ad5faf0",
+    "apps/web/public/robots/fr5-v6/meshes/collision/j3_Link.STL": "28387d67b50263ffe67cf8a6a1f2f7f11a12bd2bedc65340f920c5311eb1ef92",
+    "apps/web/public/robots/fr5-v6/meshes/collision/j4_Link.STL": "0f6f96c39bd237f2ff5beeab4179074900cba0d73664dc0bab682d151b777ac6",
+    "apps/web/public/robots/fr5-v6/meshes/collision/j5_Link.STL": "63c43f1f17a86a1d74b07a172185d1cb3ff4133143511832a2bcd31b2b6a9bdf",
+    "apps/web/public/robots/fr5-v6/meshes/collision/j6_Link.STL": "4c4d1706c0a1895d59d70af0f444e72bb80abdb526f1a22f24cd4ad3adfa00fb",
+    "apps/web/public/robots/fr5-v6/meshes/visual/base_link.DAE": "160976bafc30f6a7a6e321542f9983df709ff8854cf2824fe8ca47c1505b2bf1",
+    "apps/web/public/robots/fr5-v6/meshes/visual/j1_Link.DAE": "75aa9b4517a3cd977a551bea5e0fa9e683650fc7ac60b36b1738fa69cbbe77b8",
+    "apps/web/public/robots/fr5-v6/meshes/visual/j2_Link.DAE": "caa720ff927e112576da404096183378f9c5eb77a833c510e33bb43e447e4390",
+    "apps/web/public/robots/fr5-v6/meshes/visual/j3_Link.DAE": "3cc43e9ef01d78b93e82d76c898eabd9679bc12b2b5c4704f8b05acbf9a4a987",
+    "apps/web/public/robots/fr5-v6/meshes/visual/j4_Link.DAE": "adecd12c98c0446e9a4d1bd307f694ade02e5b4be691eb9c1921aa3c613c1787",
+    "apps/web/public/robots/fr5-v6/meshes/visual/j5_Link.DAE": "b54ad183f9d9e05537531434a57684fd35a9bc2b4e574cbaa08520394d581480",
+    "apps/web/public/robots/fr5-v6/meshes/visual/j6_Link.DAE": "f1a7668674e8d5c8c7cfd601442ea6188aab3b1745ce95a19db8d7cafd096a04"
+  }
+}

@@ -14,6 +14,7 @@ class MaterialEngine(Protocol):
 @dataclass(frozen=True)
 class MaterialConfig:
     size: tuple = (0.08, 0.05, 0.03)
+    left_length: float | None = None
     cells_per_half: tuple = (2, 3, 2)
     density: float = 1000
     stiffness: float = 110
@@ -49,8 +50,12 @@ class MSM:
         nodes, tetra, edges, faces = [], [], set(), []
         for side in (-1, 1):
             start = len(nodes)
+            left = sx/2 if config.left_length is None else config.left_length
+            span = left if side < 0 else sx-left
+            if span <= 0:
+                raise ValueError("Invalid split length")
             for i,j,k in product(range(nx+1), range(ny+1), range(nz+1)):
-                nodes.append((side*(config.cohesive_rest/2+i*sx/(2*nx)), j*sy/ny-sy/2, k*sz/nz))
+                nodes.append((side*(config.cohesive_rest/2+i*span/nx), j*sy/ny-sy/2, k*sz/nz))
             def idx(i,j,k):
                 return start+(i*(ny+1)+j)*(nz+1)+k
             faces.append([idx(0,j,k) for j,k in product(range(ny+1),range(nz+1))])

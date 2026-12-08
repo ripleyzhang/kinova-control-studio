@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 URDF = HERE.parent / "apps/web/public/robots/fr5-v6/robot.urdf"
 CONFIG = json.loads((HERE / "recipes.json").read_text())
 DT = 0.002
+CONTROLLERS = ("position", "impedance", "coupled-position", "coupled-impedance")
 SNAPSHOT_PERIOD = 0.02
 GRAVITY = (0, 0, -9.81)
 FRICTION = 0.45

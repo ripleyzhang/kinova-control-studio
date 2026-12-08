@@ -66,8 +66,8 @@ export default function RobotViewer() {
         )}
         <div className="viewport-bottom">
           <span className="technical overlay-tag">{profile.verification}</span>
-          <span className="technical overlay-tag" title="Drag to orbit, right-drag or arrow keys to pan, scroll to zoom">
-            Orbit · Pan · Zoom
+          <span className="technical overlay-tag" title="Drag to orbit around the table, scroll to zoom">
+            Table orbit · Zoom
           </span>
         </div>
       </section>

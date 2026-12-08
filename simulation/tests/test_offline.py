@@ -58,7 +58,7 @@ class OfflineTests(unittest.TestCase):
 
     def test_wire_envelope_and_stale_commands(self):
         base = dict(sessionId="local", commandSeq=2, action="reset", scenario="HV")
-        self.assertEqual(parse_command(json.dumps(base), "local", 1, {"HV"}), (2, "reset", "HV"))
+        self.assertEqual(parse_command(json.dumps(base), "local", 1, {"HV"}), (2, "reset", "HV", None))
         for fields in [
             {"sessionId": "stale"}, {"commandSeq": 1}, {"commandSeq": True}, {"action": ["reset"]},
             {"scenario": {}}, {"scenario": None}, {"scenario": "missing"}, {"action": "play"}, {"extra": None},

@@ -39,7 +39,7 @@ def make_mjcf(scenario, recipe=None):
     ET.SubElement(root, "option", timestep=str(DT), gravity=values(*GRAVITY),
                   integrator="implicitfast", cone="elliptic", iterations="60")
     defaults = ET.SubElement(root, "default")
-    ET.SubElement(defaults, "geom", condim="3", friction=values(FRICTION, 0.005, 0.0001),
+    ET.SubElement(defaults, "geom", condim="3", friction=values(recipe.get("friction", FRICTION), 0.005, 0.0001),
                   solref="0.012 1", solimp="0.9 0.95 0.001")
     world = ET.SubElement(root, "worldbody")
     table = CONFIG["tableOrigin"]
@@ -47,10 +47,11 @@ def make_mjcf(scenario, recipe=None):
         name = obstacle["id"]
         if name == "fixture" and not recipe["fixture"]:
             continue
-        if name == "paper" and recipe["rigid"]:
+        if name == "paper" and recipe["rigid"] and not recipe.get("experiment"):
             continue
         center = [v + axis for v, axis in zip(obstacle["center"], table)]
         if name == "paper":
+            center[2] += recipe.get("paperLiftM", 0)
             for i, offset in enumerate(recipe["paperOffset"]):
                 center[i] += offset
         ET.SubElement(world, "geom", name=name, type="box", pos=values(*center),
@@ -59,10 +60,10 @@ def make_mjcf(scenario, recipe=None):
                   size="2 2 0.02", contype="2", conaffinity="5")
     if recipe["rigid"]:
         surrogate = ET.SubElement(world, "body", name="rigid_surrogate",
-                                  pos=values(*(a+b for a,b in zip(MATERIAL_CENTER, table))))
+                                  pos=values(*(a+b for a,b in zip(recipe.get("rigidCenter", MATERIAL_CENTER), table))))
         ET.SubElement(surrogate, "freejoint", name="surrogate_free")
         ET.SubElement(surrogate, "geom", name="surrogate", type="box",
-                      size=values(*(v / 2 for v in MATERIAL_SIZE)), mass=str(MATERIAL_MASS),
+                      size=values(*(v / 2 for v in recipe.get("rigidSize", MATERIAL_SIZE))), mass=str(recipe.get("rigidMass", MATERIAL_MASS)),
                       contype="4", conaffinity="3")
 
     body = ET.SubElement(world, "body", name="base_link")
@@ -107,9 +108,22 @@ def make_mjcf(scenario, recipe=None):
     shaft_clearance = 0.040 if recipe["rigid"] else 0.023
     ET.SubElement(tool_body, "geom", name="tool_shaft", type="capsule", size=str(tool["radius"]),
                   fromto=values(0,0,0.008,0,0,tool["length"] - shaft_clearance), contype="1", conaffinity="7")
-    radius = 0.004 if recipe["tool"] == "marker" else 0.008
-    ET.SubElement(tool_body, "geom", name="tool_tip", type="sphere", size=str(radius),
-                  pos=values(0,0,tool["length"] - radius), contype="1", conaffinity="7")
+    if recipe.get("experiment"):
+        # Same capped wedge dimensions as the MSM analytic blade.
+        length = tool["length"]
+        depth = 0.003 / 0.55
+        vertices = [(x, y, length-z) for y in (-0.032, 0.032)
+                    for x, z in ((0,0),(-0.003,depth),(0.003,depth),(-0.003,0.035),(0.003,0.035))]
+        asset = ET.SubElement(root, "asset")
+        ET.SubElement(asset, "mesh", name="m6_wedge", vertex=values(*(v for point in vertices for v in point)))
+        tool_body.find("geom[@name='tool_shaft']").set("contype", "8")
+        tool_body.find("geom[@name='tool_shaft']").set("conaffinity", "3")
+        ET.SubElement(tool_body, "geom", name="tool_tip", type="mesh", mesh="m6_wedge",
+                      contype="1", conaffinity="7")
+    else:
+        radius = 0.004 if recipe["tool"] == "marker" else 0.008
+        ET.SubElement(tool_body, "geom", name="tool_tip", type="sphere", size=str(radius),
+                      pos=values(0,0,tool["length"] - radius), contype="1", conaffinity="7")
     ET.SubElement(tool_body, "site", name="tcp", pos=values(0,0,tool["length"]), size="0.003")
     names.append("m3_tool")
     for i, name in enumerate(names):
