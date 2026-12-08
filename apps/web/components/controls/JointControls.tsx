@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ARM_JOINTS, type ArmJoint } from "@/lib/robot-config";
-import { useStudioStore } from "@/stores/studioStore";
-import { useRobotStore } from "@/stores/robotStore";
+import type { ArmJoint } from "@/lib/robot-config";
+import { useRobotProfile, useRobotStore } from "@/components/robot/RobotProfileProvider";
 
 const toDegrees = (radians: number) => radians * (180 / Math.PI);
 const toRadians = (degrees: number) => degrees * (Math.PI / 180);
@@ -12,8 +11,8 @@ const format = (radians: number) => String(Number(toDegrees(radians).toFixed(3))
 function JointControl({ joint }: { joint: ArmJoint }) {
   const radians = useRobotStore((state) => state.positions[joint.name]);
   const setPosition = useRobotStore((state) => state.setPosition);
-  const selected = useStudioStore((state) => state.selectedJoint === joint.name);
-  const selectJoint = useStudioStore((state) => state.selectJoint);
+  const selected = useRobotStore((state) => state.selectedJoint === joint.name);
+  const selectJoint = useRobotStore((state) => state.selectJoint);
   const [draft, setDraft] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
 
@@ -87,8 +86,9 @@ function JointControl({ joint }: { joint: ArmJoint }) {
 }
 
 function SelectedJointDetails() {
-  const selected = useStudioStore((state) => state.selectedJoint);
-  const joint = ARM_JOINTS.find((entry) => entry.name === selected) ?? ARM_JOINTS[0];
+  const selected = useRobotStore((state) => state.selectedJoint);
+  const { profile } = useRobotProfile();
+  const joint = profile.joints.find((entry) => entry.name === selected) ?? profile.joints[0];
   const angle = useRobotStore((state) => state.positions[joint.name]);
 
   return (
@@ -109,12 +109,11 @@ function SelectedJointDetails() {
 export default function JointControls({ disabled }: { disabled: boolean }) {
   const [editVersion, setEditVersion] = useState(0);
   const restoreInitialPose = useRobotStore((state) => state.restoreInitialPose);
-  const selectJoint = useStudioStore((state) => state.selectJoint);
+  const { profile } = useRobotProfile();
 
   function restore(resetSelection: boolean) {
-    restoreInitialPose();
+    restoreInitialPose(resetSelection);
     setEditVersion((version) => version + 1);
-    if (resetSelection) selectJoint("joint_1");
   }
 
   return (
@@ -125,7 +124,7 @@ export default function JointControls({ disabled }: { disabled: boolean }) {
       </header>
       <fieldset key={editVersion} disabled={disabled} className="joint-list">
         <legend className="sr-only">Arm joint angles in degrees</legend>
-        {ARM_JOINTS.map((joint) => <JointControl key={joint.name} joint={joint} />)}
+        {profile.joints.map((joint) => <JointControl key={joint.name} joint={joint} />)}
       </fieldset>
       <SelectedJointDetails />
       <div className="joint-actions">

@@ -1,0 +1,6 @@
+FAIRINO FR5 V6 robot description and meshes
+Source: FAIR-INNOVATION/frcobot_ros, commit 04b24d4a178a250c5d1411e8124a22d51cec8500
+The upstream frcobot_description/package.xml declares Apache 2.0.
+The web URDF rewrites mesh URIs and omits two unresolved tool mesh references.
+The original URDF, SRDF and package manifest are preserved in the source snapshot.
+The visual and collision mesh files are unmodified.

@@ -1,10 +1,10 @@
 import { createPortal } from "@react-three/fiber";
 import { Quaternion, Vector3 } from "three";
 import type { URDFRobot } from "urdf-loader";
-import { useStudioStore } from "@/stores/studioStore";
+import { useRobotStore } from "./RobotProfileProvider";
 
 export default function JointHighlight({ robot }: { robot: URDFRobot }) {
-  const selected = useStudioStore((state) => state.selectedJoint);
+  const selected = useRobotStore((state) => state.selectedJoint);
   const joint = robot.joints[selected];
   if (!joint) return null;
 

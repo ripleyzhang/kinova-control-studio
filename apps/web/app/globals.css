@@ -207,3 +207,21 @@ button:not(:disabled) { cursor: pointer; }
   .viewport-top, .viewport-bottom { inset-inline: 7px; }
   .overlay-tag { font-size: 9px; padding-inline: 5px; }
 }
+
+.workcell-panel { grid-column: 1 / -1; font-size: 13px; }
+.workcell-fields { display: grid; gap: 10px; min-width: 0; }
+.workcell-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.workcell-actions label, .workcell-target label { display: flex; gap: 4px; align-items: center; }
+.workcell-actions input:not([type="checkbox"]), .workcell-actions select,
+.workcell-actions button, .workcell-target input {
+  border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px;
+  background: var(--elevated); color: var(--foreground); max-width: 100%;
+}
+.workcell-actions input[type="number"] { width: 4.5rem; }
+.workcell-target { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; }
+.workcell-target label { align-items: stretch; flex-direction: column; }
+.workcell-target input { width: 100%; min-width: 0; }
+.workcell-readout { overflow-wrap: anywhere; }
+.workcell-panel progress { width: 100%; accent-color: var(--accent); }
+
+.physics-mode-switch { grid-column: 1 / -1; }

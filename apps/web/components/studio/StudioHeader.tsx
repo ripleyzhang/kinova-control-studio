@@ -1,5 +1,6 @@
 "use client";
 
+import { FR5_PROFILE } from "@/lib/robot-config";
 import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 
@@ -17,8 +18,8 @@ export default function StudioHeader() {
           <circle cx="17" cy="17" r="2" fill="currentColor" />
         </svg>
         <div>
-          <h1>Kinova Control Studio</h1>
-          <p className="technical muted">Gen3 Lite / 6-DOF</p>
+          <h1>{FR5_PROFILE.modelName} Control Studio</h1>
+          <p className="technical muted">V6 / 6-DOF</p>
         </div>
       </div>
       <div className="studio-header-actions">

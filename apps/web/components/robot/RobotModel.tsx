@@ -1,16 +1,16 @@
 "use client";
 
 import { useThree } from "@react-three/fiber";
-import { ARM_JOINTS } from "@/lib/robot-config";
-import { useRobotStore } from "@/stores/robotStore";
+import { parseVisualMesh } from "@/lib/parse-visual-mesh";
+import { initializeRobot } from "@/lib/initialize-robot";
+import type { RobotState } from "@/stores/robotStore";
 import { useEffect, useState } from "react";
 import { Box3, Mesh, type BufferGeometry, type Material } from "three";
-import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import URDFLoader, { type URDFRobot } from "urdf-loader";
 
 import JointHighlight from "./JointHighlight";
 
-const modelUrl = "/robots/gen3-lite/robot.urdf";
+import { useRobotProfile } from "./RobotProfileProvider";
 
 export type ModelStatus =
   | { kind: "loading" }
@@ -24,6 +24,8 @@ async function fetchAsset(url: string, signal: AbortSignal) {
 }
 
 export default function RobotModel({ onStatus }: { onStatus: (status: ModelStatus) => void }) {
+  const { profile, store } = useRobotProfile();
+  const modelUrl = profile.urdfUrl;
   const invalidate = useThree((state) => state.invalidate);
   const [robot, setRobot] = useState<URDFRobot | null>(null);
 
@@ -45,7 +47,6 @@ export default function RobotModel({ onStatus }: { onStatus: (status: ModelStatu
         const xml = await (await fetchAsset(modelUrl, signal)).text();
         signal.throwIfAborted();
         const loader = new URDFLoader();
-        const stl = new STLLoader();
         const pending: Promise<void>[] = [];
         loader.parseCollision = false;
         loader.loadMeshCb = (url, _manager, material, attach) => {
@@ -53,14 +54,14 @@ export default function RobotModel({ onStatus }: { onStatus: (status: ModelStatu
           pending.push((async () => {
             const data = await (await fetchAsset(url, signal)).arrayBuffer();
             signal.throwIfAborted();
-            let geometry: BufferGeometry;
-            try {
-              geometry = stl.parse(data);
-            } catch {
-              throw new Error(`${url} (invalid STL)`);
-            }
-            geometries.add(geometry);
-            attach(new Mesh(geometry, material));
+            const mesh = parseVisualMesh(url, data, material);
+            mesh.traverse((object) => {
+              if (!(object instanceof Mesh)) return;
+              geometries.add(object.geometry);
+              const objectMaterials = Array.isArray(object.material) ? object.material : [object.material];
+              objectMaterials.forEach((entry) => materials.add(entry));
+            });
+            attach(mesh);
           })());
         };
 
@@ -76,8 +77,7 @@ export default function RobotModel({ onStatus }: { onStatus: (status: ModelStatu
         if (pending.length === 0) throw new Error(`${modelUrl} (no visual meshes found)`);
         signal.throwIfAborted();
 
-        // Apply the official static finger mimic offsets at zero driver angle.
-        model.setJointValue("right_finger_bottom_joint", 0);
+        initializeRobot(model, profile);
         const bounds = new Box3().setFromObject(model, true);
         setRobot(model);
         onStatus({ kind: "ready", meshCount: pending.length, height: bounds.max.z - bounds.min.z });
@@ -94,23 +94,27 @@ export default function RobotModel({ onStatus }: { onStatus: (status: ModelStatu
       controller.abort();
       dispose();
     };
-  }, [onStatus]);
+  }, [modelUrl, onStatus, profile]);
 
   useEffect(() => {
     if (!robot) return;
-    const apply = (positions: ReturnType<typeof useRobotStore.getState>["positions"],
+    const apply = (positions: RobotState["positions"],
       previous?: typeof positions) => {
-      for (const { name } of ARM_JOINTS) {
-        if (positions[name] !== previous?.[name]) robot.setJointValue(name, positions[name]);
+      for (const { name } of profile.joints) {
+        if (positions[name] !== previous?.[name]) {
+          const joint = robot.joints[name];
+          joint.ignoreLimits = true;
+          robot.setJointValue(name, positions[name]);
+        }
       }
       invalidate();
     };
 
-    apply(useRobotStore.getState().positions);
-    return useRobotStore.subscribe((state, previous) => {
+    apply(store.getState().positions);
+    return store.subscribe((state, previous) => {
       if (state.positions !== previous.positions) apply(state.positions, previous.positions);
     });
-  }, [robot, invalidate]);
+  }, [robot, invalidate, profile, store]);
 
   if (!robot) return null;
   return (

@@ -1,27 +1,51 @@
-import { create } from "zustand";
-import { ARM_JOINTS, type ArmJointName } from "@/lib/robot-config";
+import { createStore } from "zustand/vanilla";
+import type { RobotProfile } from "../lib/robot-config";
 
-// The validated startup pose is also the V1 Home pose.
-const INITIAL_POSITIONS = {
-  joint_1: 0, joint_2: 0, joint_3: 0, joint_4: 0, joint_5: 0, joint_6: 0,
-} satisfies Record<ArmJointName, number>;
-
-type RobotState = {
-  positions: Record<ArmJointName, number>;
-  restoreInitialPose: () => void;
-  setPosition: (name: ArmJointName, radians: number) => number | undefined;
+export type RobotState = {
+  positions: Readonly<Record<string, number>>;
+  selectedJoint: string;
+  selectJoint: (name: string) => void;
+  restoreInitialPose: (resetSelection?: boolean) => void;
+  applySimulationVector: (q: readonly number[]) => boolean;
+  setJointVector: (q: readonly number[]) => boolean;
+  setPosition: (name: string, radians: number) => number | undefined;
 };
 
-export const useRobotStore = create<RobotState>((set) => ({
-  positions: INITIAL_POSITIONS,
-  restoreInitialPose: () => set({ positions: INITIAL_POSITIONS }),
-  setPosition(name, radians) {
-    const joint = ARM_JOINTS.find((entry) => entry.name === name);
-    if (!joint || !Number.isFinite(radians)) return;
-    const applied = Math.max(joint.min, Math.min(joint.max, radians));
-    set((state) => state.positions[name] === applied ? state : {
-      positions: { ...state.positions, [name]: applied },
-    });
-    return applied;
-  },
-}));
+export function createRobotStore(profile: RobotProfile) {
+  const initialPositions = Object.fromEntries(profile.joints.map(({ name, home }) => [name, home]));
+  const firstJoint = profile.joints[0].name;
+
+  return createStore<RobotState>((set) => ({
+    positions: initialPositions,
+    selectedJoint: firstJoint,
+    selectJoint(name) {
+      if (profile.joints.some((entry) => entry.name === name)) set({ selectedJoint: name });
+    },
+    restoreInitialPose(resetSelection = false) {
+      set((state) => ({
+        positions: initialPositions,
+        selectedJoint: resetSelection ? firstJoint : state.selectedJoint,
+      }));
+    },
+    applySimulationVector(q) {
+      if (q.length !== profile.joints.length || !q.every(Number.isFinite)) return false;
+      set({ positions: Object.fromEntries(profile.joints.map(({ name }, index) => [name, q[index]])) });
+      return true;
+    },
+    setJointVector(q) {
+      if (q.length !== profile.joints.length || !profile.joints.every(({ min, max }, i) =>
+        Number.isFinite(q[i]) && q[i] >= min && q[i] <= max)) return false;
+      set({ positions: Object.fromEntries(profile.joints.map(({ name }, i) => [name, q[i]])) });
+      return true;
+    },
+    setPosition(name, radians) {
+      const joint = profile.joints.find((entry) => entry.name === name);
+      if (!joint || !Number.isFinite(radians)) return;
+      const applied = Math.max(joint.min, Math.min(joint.max, radians));
+      set((state) => state.positions[name] === applied ? state : {
+        positions: { ...state.positions, [name]: applied },
+      });
+      return applied;
+    },
+  }));
+}

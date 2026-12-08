@@ -5,6 +5,11 @@ import { OrbitControls } from "@react-three/drei";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { useRobotProfile } from "./RobotProfileProvider";
+import WorkcellScene from "./WorkcellScene";
+import type { Cell } from "@/lib/workcell/config";
+import type { PhysicsView } from "@/lib/physics/protocol";
+import type { MotionPlan } from "@/lib/workcell/trajectory";
 import RobotModel, { type ModelStatus } from "./RobotModel";
 
 function CameraControls() {
@@ -19,7 +24,10 @@ function CameraControls() {
   return <OrbitControls ref={setControls} makeDefault target={[0, 0, 0.49]} enableRotate enablePan enableZoom minDistance={0.55} maxDistance={4} />;
 }
 
-export default function WorkspaceScene({ onStatus }: { onStatus: (status: ModelStatus) => void }) {
+export default function WorkspaceScene({ onStatus, cell, plan, ready, physics }: {
+  onStatus: (status: ModelStatus) => void; cell: Cell; plan: MotionPlan | null; ready: boolean; physics: PhysicsView | null;
+}) {
+  const { profile } = useRobotProfile();
   const { resolvedTheme } = useTheme();
   const light = resolvedTheme === "light";
   const [background, majorGrid, minorGrid] = light
@@ -33,7 +41,7 @@ export default function WorkspaceScene({ onStatus }: { onStatus: (status: ModelS
       frameloop="demand"
       onCreated={({ gl }) => { gl.domElement.tabIndex = 0; }}
       fallback={<p className="p-6">WebGL is unavailable. Please use a WebGL-capable browser.</p>}
-      aria-label="Interactive 3D workspace with the official Gen3 Lite, ground grid and XYZ axes"
+      aria-label={`Interactive 3D workspace with ${profile.modelName}, ground grid and XYZ axes`}
     >
       <color attach="background" args={[background]} />
       <ambientLight intensity={0.8} />
@@ -42,6 +50,7 @@ export default function WorkspaceScene({ onStatus }: { onStatus: (status: ModelS
       <gridHelper args={[2, 20, majorGrid, minorGrid]} position={[0, 0, -0.002]} rotation={[Math.PI / 2, 0, 0]} />
       <axesHelper args={[0.30]} />
       <RobotModel onStatus={onStatus} />
+      {ready && <WorkcellScene cell={cell} plan={plan} physics={physics} />}
       <CameraControls />
     </Canvas>
   );
