@@ -6,12 +6,13 @@ import { useTheme } from "next-themes";
 import { useRobotProfile } from "./RobotProfileProvider";
 import WorkcellScene from "./WorkcellScene";
 import { TABLE_ORIGIN, type Cell } from "@/lib/workcell/config";
+import type { CpicFrame } from "@/components/controls/CpicReplay";
 import type { PhysicsView } from "@/lib/physics/protocol";
 import type { MotionPlan } from "@/lib/workcell/trajectory";
 import RobotModel, { type ModelStatus } from "./RobotModel";
 
-export default function WorkspaceScene({ onStatus, cell, plan, ready, physics }: {
-  onStatus: (status: ModelStatus) => void; cell: Cell; plan: MotionPlan | null; ready: boolean; physics: PhysicsView | null;
+export default function WorkspaceScene({ onStatus, cell, plan, ready, physics, cpicFrame }: {
+  onStatus: (status: ModelStatus) => void; cell: Cell; plan: MotionPlan | null; ready: boolean; physics: PhysicsView | null; cpicFrame: CpicFrame | null;
 }) {
   const { profile } = useRobotProfile();
   const { resolvedTheme } = useTheme();
@@ -35,7 +36,7 @@ export default function WorkspaceScene({ onStatus, cell, plan, ready, physics }:
       <gridHelper args={[2, 20, majorGrid, minorGrid]} position={[0, 0, -0.002]} rotation={[Math.PI / 2, 0, 0]} />
       <axesHelper args={[0.30]} />
       <RobotModel onStatus={onStatus} />
-      {ready && <WorkcellScene cell={cell} plan={plan} physics={physics} />}
+      {ready && <WorkcellScene cell={cell} plan={plan} physics={physics} cpicFrame={cpicFrame} />}
       <OrbitControls makeDefault target={TABLE_ORIGIN} enablePan={false} zoomToCursor={false}
         maxPolarAngle={Math.PI / 2} minDistance={0.55} maxDistance={4} />
     </Canvas>

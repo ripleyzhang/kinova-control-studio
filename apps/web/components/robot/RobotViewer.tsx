@@ -1,5 +1,6 @@
 "use client";
 
+import CpicReplay, { type CpicFrame } from "@/components/controls/CpicReplay";
 import PhysicsControls from "@/components/controls/PhysicsControls";
 import type { PhysicsView } from "@/lib/physics/protocol";
 import WorkcellControls from "@/components/controls/WorkcellControls";
@@ -7,7 +8,7 @@ import type { Cell } from "@/lib/workcell/config";
 import type { MotionPlan } from "@/lib/workcell/trajectory";
 import JointControls from "@/components/controls/JointControls";
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRobotProfile } from "./RobotProfileProvider";
 import type { ModelStatus } from "./RobotModel";
 
@@ -25,6 +26,12 @@ export default function RobotViewer() {
   const [playing, setPlaying] = useState(false);
   const [physics, setPhysics] = useState(false);
   const [view, setView] = useState<PhysicsView | null>(null);
+  const [cpic, setCpic] = useState(false);
+  const [cpicFrame, setCpicFrame] = useState<CpicFrame | null>(null);
+  const showCpic = useCallback((frame: CpicFrame | null) => {
+    if (frame) store.getState().applySimulationVector(frame.q);
+    setCpicFrame(frame);
+  }, [store]);
   const previewPose = useRef<number[]>([]);
   const ready = status.kind === "ready";
 
@@ -49,8 +56,8 @@ export default function RobotViewer() {
     <div className="workspace-layout">
       <section className="viewport" aria-labelledby="workspace-title">
         <div className="viewport-canvas">
-          <WorkspaceScene onStatus={setStatus} cell={view ? { tool: view.state.tool, fixture: view.state.fixture } : cell}
-            plan={physics ? null : plan} ready={ready} physics={view} />
+          <WorkspaceScene onStatus={setStatus} cell={cpic ? { tool: "knife", fixture: false } : view ? { tool: view.state.tool, fixture: view.state.fixture } : cell}
+            plan={physics || cpic ? null : plan} ready={ready} physics={view} cpicFrame={cpicFrame} />
         </div>
         <div className="viewport-top">
           <h2 id="workspace-title" className="technical overlay-tag">3D Workspace</h2>
@@ -71,11 +78,19 @@ export default function RobotViewer() {
           </span>
         </div>
       </section>
-      <JointControls disabled={!ready || playing || physics} />
-      {physics ? <PhysicsControls onView={showPhysics} onExit={leavePhysics} /> : (
+      <JointControls disabled={!ready || playing || physics || cpic} />
+      {cpic ? <CpicReplay onFrame={showCpic} onExit={() => {
+        store.getState().setJointVector(previewPose.current);
+        setCpicFrame(null);
+        setCpic(false);
+      }} /> : physics ? <PhysicsControls onView={showPhysics} onExit={leavePhysics} /> : (
         <>
           <div className="workcell-actions physics-mode-switch">
             <button type="button" disabled={!ready || playing} onClick={enterPhysics}>MuJoCo Physics mode</button>
+            <button type="button" disabled={!ready || playing} onClick={() => {
+              previewPose.current = profile.joints.map(({ name }) => store.getState().positions[name]);
+              setCpic(true);
+            }}>C1 offline replay</button>
           </div>
           <WorkcellControls
             cell={cell} plan={plan} playing={playing} disabled={!ready}

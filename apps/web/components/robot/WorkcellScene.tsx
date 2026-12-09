@@ -4,19 +4,22 @@ import { DoubleSide, Quaternion, Vector3 } from "three";
 import { obstacles } from "@/lib/workcell/collision";
 import { TABLE_ORIGIN, TOOLS, type Cell, type Vec3 } from "@/lib/workcell/config";
 import { forward } from "@/lib/workcell/kinematics";
+import type { CpicFrame } from "@/components/controls/CpicReplay";
 import type { PhysicsView } from "@/lib/physics/protocol";
 import type { MotionPlan } from "@/lib/workcell/trajectory";
 import { useRobotProfile, useRobotStore } from "./RobotProfileProvider";
 
 const colors: Record<string, string> = { table: "#475569", board: "#a16242", paper: "#f1f5f9", fixture: "#a855f7" };
 
-export default function WorkcellScene({ cell, plan, physics }: { cell: Cell; plan: MotionPlan | null; physics: PhysicsView | null }) {
+export default function WorkcellScene({ cell, plan, physics, cpicFrame }: { cell: Cell; plan: MotionPlan | null; physics: PhysicsView | null; cpicFrame: CpicFrame | null }) {
   const { profile } = useRobotProfile();
   const position = useRobotStore((state) => state.positions);
   const { mount } = forward(profile.joints.map(({ name }) => position[name]), cell.tool);
   const tool = TOOLS[cell.tool];
   const geometry = useMemo(() => obstacles(cell.fixture), [cell.fixture]);
 
+  const particles = cpicFrame?.particlesM;
+  const points = useMemo(() => particles ? new Float32Array(particles) : null, [particles]);
   const trace = physics?.trace;
   const lines = useMemo(() => {
     const result: Vec3[][] = [];
@@ -43,17 +46,28 @@ export default function WorkcellScene({ cell, plan, physics }: { cell: Cell; pla
     return { positions: new Float32Array(material.nodesM.flat()), indices: new Uint16Array([...faces.values()].flat()) };
   }, [material]);
   const paperOffset = physics?.state.paperOffsetM;
+  const paperLift = cpicFrame ? 0.003 : physics?.state.paperLiftM ?? 0;
   return (
     <>
       <group position={TABLE_ORIGIN}>
         {geometry.filter(({ id }) => id !== "paper" || !surrogate || physics?.state.experiment).map(({ id, center, size }) => (
-          <mesh key={id} position={id === "paper" && paperOffset
-            ? [center[0] + paperOffset[0], center[1] + paperOffset[1], center[2] + (physics?.state.paperLiftM ?? 0)] : center}>
+          <mesh key={id} position={id === "paper"
+            ? [center[0] + (paperOffset?.[0] ?? 0), center[1] + (paperOffset?.[1] ?? 0), center[2] + paperLift] : center}>
             <boxGeometry args={size} />
             <meshStandardMaterial color={colors[id]} roughness={0.82} />
           </mesh>
         ))}
         <axesHelper args={[0.13]} />
+        {points && <points frustumCulled={false}>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[points, 3]} />
+          </bufferGeometry>
+          <pointsMaterial color="#df8b64" size={0.003} />
+        </points>}
+        {cpicFrame && <mesh position={[cpicFrame.tcpM[0], cpicFrame.tcpM[1], cpicFrame.tcpM[2] + 0.0175]}>
+          <boxGeometry args={[0.0005, 0.064, 0.035]} />
+          <meshStandardMaterial color="#94a3b8" />
+        </mesh>}
         {surface && physics?.state.status === "ready" && (
           <mesh position={[0, 0, 0.039]} rotation={[0, Math.PI / 2, 0]}>
             <planeGeometry args={[0.044, 0.062]} />
@@ -79,7 +93,7 @@ export default function WorkcellScene({ cell, plan, physics }: { cell: Cell; pla
           <meshBasicMaterial color="#38bdf8" />
         </mesh>}
       </group>
-      <group
+      {!cpicFrame && <group
         position={new Vector3().setFromMatrixPosition(mount)}
         quaternion={new Quaternion().setFromRotationMatrix(mount)}
       >
@@ -99,7 +113,7 @@ export default function WorkcellScene({ cell, plan, physics }: { cell: Cell; pla
           <sphereGeometry args={[0.004, 12, 8]} />
           <meshBasicMaterial color="#fb923c" />
         </mesh>
-      </group>
+      </group>}
     </>
   );
 }

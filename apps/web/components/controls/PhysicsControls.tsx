@@ -157,7 +157,7 @@ export default function PhysicsControls({ onView, onExit }: {
             <option value="">Workcell scenarios</option>
             <option value="rigid">Rigid · matched cut</option>
             <option value="MSM">MSM · matched cut</option>
-            <option value="MPM" disabled>MPM · adapter unavailable</option>
+            <option value="MPM" disabled>MPM · use C1 offline replay</option>
           </select>
         </label>
         {!experimentMode && <label>Scenario
